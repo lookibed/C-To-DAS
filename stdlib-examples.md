@@ -202,8 +202,9 @@ finalizers ever matters.
   errno at 0, so `EDOM` never arrives from libm there; MSVC's CRT differs. The differential
   suites compare against a native binary on the same libm, so they stay self-consistent.
 - **time.h**: bind `time`/`clock`/`mktime`/`localtime`/`strftime` as demanded by suites.
-  MSVC ABI mapping: `time_t` = int64, `clock_t` = int (32-bit long), `CLOCKS_PER_SEC` =
-  1000. `struct tm` = nine ints — natural layout, matches the CRT's, so `localtime`'s
+  Library types are the host libc's (glibc on linux x86_64) under both dialects: `time_t` =
+  int64, `clock_t` = int64, `CLOCKS_PER_SEC` = 1000000; the msvc dialect sets the widths of the
+  program's own types only (owner 2026-12-12). `struct tm` = nine ints — natural layout, matches the CRT's, so `localtime`'s
   static `tm*` reads directly. Doom gets time through PureDOOM's `gettime` callback (das
   harness clock), not time.h.
 - **rand/srand**: bind CRT `rand`/`srand` — the MSVC LCG, so differential outputs match
