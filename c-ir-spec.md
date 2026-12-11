@@ -138,7 +138,7 @@ statements INSIDE the body, preserving Duff-class nesting) · `case` (`v` int64,
 | `comma` | `a`, `b` | |
 | `call` | `fn` (expr), `args` [expr] | |
 | `member` | `base`, `field` (index into the record's fields), `arrow` (bool) | field by index — rename-proof |
-| `index` | `base`, `i` | array or pointer per `base` type |
+| `index` | `base`, `i`, `i_first` (bool, optional, absent = false) | array or pointer per `base` type; `base` is the pointer operand whichever side C writes it on (msvc's `va_list`, a `char *` held as its record, counts as the pointer); `i_first` true when C wrote the index first (`i[p]`, `1[a]`, `0[ap]`), whose operands clang evaluates in that written order (0.4); in the canonical spelling `i_first` follows `i`, is written only when true, and precedes the node's common trailing members (`vol`, `macro`) |
 | `cast` | `kind` (§6.1), `explicit` (bool), `a` | ALL conversions, implicit and explicit |
 | `init_list` | `items` [expr], `filler_count_before` per item via `pos` | **semantic positional form**: `items`: `[{ "pos": <index>, "v": expr }]`, unmentioned slots are zero — designators pre-resolved by the dumper |
 | `sizeof_v` | `v` (uint64, evaluated), `of_t` (type ref) | value mandatory; `of_t` kept for readable emission |
@@ -208,3 +208,7 @@ observes. Every other asm statement still fails with its location.
 
 `"cir"` is semver-lite: additive fields = minor bump (byte-diff runs pin exact minor);
 anything else = major. The castKind list is part of the version.
+
+0.4 adds `index.i_first` (section 6); a reader of 0.4 reads a 0.3 file with every `i_first` false
+and keeps its version (a byte-diff run pins the exact minor, so the file is written back as 0.3), and
+refuses a 0.3 file that carries `i_first`: a file carries no field its version does not define.
