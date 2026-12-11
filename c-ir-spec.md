@@ -1,4 +1,4 @@
-# C-IR — the interchange AST format (spec v0.2)
+# C-IR — the interchange AST format (spec v0.4)
 
 The contract between frontends ("dumpers") and the das backend (plan §4.0). A dumper
 converts one C translation unit into one C-IR file; the backend consumes C-IR only and
@@ -22,8 +22,8 @@ Guiding rules:
 
 Additions and corrections tagged **(F*n*)** (plain labels) are what a working dumper had to add
 or normalize to carry real programs, checked against daScript `6401904cf9` (2026-11-14). All are
-additive members, absent when empty, so `"cir"` stays `0.1`; a second dumper must write the same
-bytes for the byte-diff to hold.
+additive members, absent when empty, so they bump no `"cir"` minor (they were written against
+the 0.1 text); a second dumper must write the same bytes for the byte-diff to hold.
 ## 1. Container
 
 One JSON file per TU: `<name>.cir.json`, UTF-8, LF. A program is a manifest
@@ -33,7 +33,7 @@ Top level of a TU file, exactly these keys in this order:
 
 ```json
 {
-  "cir": "0.2",
+  "cir": "0.4",
   "producer": "c2das-dumper-a 0.1 / clang 22.1.5",
   "target": { "triple": "x86_64-pc-windows-msvc",
               "int": 32, "long": 32, "llong": 64, "ptr": 64, "char_signed": false },
@@ -208,7 +208,7 @@ argument mapping).
 ## 7. Program manifest
 
 ```json
-{ "cir": "0.2", "target": { ... }, "tus": ["d_main.cir.json", ...],
+{ "cir": "0.4", "target": { ... }, "tus": ["d_main.cir.json", ...],
   "entry": "main" }
 ```
 The backend performs the whole-program merge (cross-TU symbol resolution, SCC module
@@ -218,7 +218,8 @@ split) — dumpers never link.
 
 - UTF-8, LF, no trailing whitespace, file ends with LF.
 - Keys emitted in exactly the order this spec lists them per node kind; no extra keys beyond
-  the additive members this spec names (`dims`, `"signed"`, `"vol"`), each absent when empty.
+  the additive members this spec names (`dims`, `"signed"`, `"vol"`, `i_first`, `macros`, `fn_macro`,
+  `macro_args`), each absent when empty.
 - No insignificant whitespace except one space after `:` and `,`; arrays of scalars on
   one line; objects newline-separated with 1-space indent per depth.
 - Integers decimal; all floats as hex-float strings; booleans `true`/`false`.
