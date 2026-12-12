@@ -135,7 +135,7 @@ character literal) ·
 | e | fields | notes |
 |---|---|---|
 | `int_lit` | `v` (decimal string, int64 range) | type carries width/signedness |
-| `float_lit` | `v` (**hex-float string**, e.g. `"0x1.4p+1"`) | bit-exact, diff-stable |
+| `float_lit` | `v` (**hex-float string**, e.g. `"0x1.4p+1"`; an infinity `inf`, a quiet NaN `nan(0x<payload>)`, a signaling one `nans(0x<payload>)`, `-` before any for the sign) | bit-exact, diff-stable |
 | `str_lit` | `bytes` [uint8 array, NUL included] | never a JSON string — escape-proof |
 | `ref` | `name` | variable/function reference, linkage-resolved name. Binding is by the declaration clang resolved (`referencedDecl.id`, a redeclaration's `previousDecl`), never by spelling: a local that hides a file-scope `static`, or a later block's local named like an earlier block's static local, binds to the local; a block-scope `extern` declares nothing in the block (a `null` statement holds its place) and binds through its file-scope declaration, which the dumper writes as a file-scope `global` when none precedes it (F47) |
 | `enum_ref` | `enum_t`, `item` | kept symbolic for readable output (value is in the type table) |
@@ -233,7 +233,8 @@ split) — dumpers never link.
   `"paren"`, `i_first`, `case` `hi`, `macros`, `fn_macro`, `macro_args`), each absent when empty.
 - No insignificant whitespace except one space after `:` and `,`; arrays of scalars on
   one line; objects newline-separated with 1-space indent per depth.
-- Integers decimal; all floats as hex-float strings; booleans `true`/`false`.
+- Integers decimal; all floats as hex-float strings (an infinity and a NaN as section 6 spells
+  them); booleans `true`/`false`.
 - Type interning order per §2. Producers emitting anything else are non-conforming.
 
 ## 9. Out of scope (v0.1)
