@@ -147,7 +147,7 @@ statements INSIDE the body, preserving Duff-class nesting) · `case` (`v` int64,
 | `init_list` | `items` [expr], `filler_count_before` per item via `pos` | **semantic positional form**: `items`: `[{ "pos": <index>, "v": expr }]`, unmentioned slots are zero — designators pre-resolved by the dumper |
 | `sizeof_v` | `v` (uint64, evaluated), `of_t` (type ref) | value mandatory; `of_t` kept for readable emission |
 | `alignof_v` | `v` (uint64, evaluated), `of_t` (type ref) | `_Alignof` / C23 `alignof`, the shape of `sizeof_v` (F54); clang's JSON gives it as a `UnaryExprOrTypeTraitExpr` named `alignof` with the type and no value. GNU `__alignof__` dumps as the same node, its `v` clang's value (the preferred alignment, and of a declaration its own) |
-| `offsetof` | `of_t` (record type ref), `field` (index into the record's fields) | a direct field of a record (F20). clang's JSON writes an `OffsetOfExpr` with neither its components nor its value, so a dumper reads `T, f` from the macro's text at the expansion site, or from libclang's cursor when a macro body spells the `offsetof`; a member path (`offsetof(T, a.b)`, `offsetof(T, arr[2])`) fails closed |
+| `offsetof` | `of_t` (record type ref), `field` (index into the record's fields) | a direct field of a record (F20). clang's JSON writes an `OffsetOfExpr` with neither its components nor its value, so a dumper reads `T, f` from the macro's text at the expansion site, or from libclang's cursor when a macro body spells the `offsetof`; a member path (`offsetof(T, a.b)`, `offsetof(T, arr[2])`) that clang folds dumps as an `int_lit` of clang's offset; one it does not fold fails closed |
 | `va_arg` | `list` (expr), `arg_t` | |
 | `compound_lit` | `t`, `init` (init_list) | |
 
