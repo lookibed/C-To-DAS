@@ -244,9 +244,12 @@ def f(n : int) {
     var _c_astack : uint8[65536]     // per-function arena; limit sidecar-overridable per function
     var _c_aoff = 0
     // c_alloca site expansion (bump + guard, 16-aligned):
-    assert(_c_aoff + n <= 65536)     // over-limit = panic (alloca overflow is UB in C anyway)
-    var buf = addr(_c_astack[_c_aoff])
+    if (_c_aoff + n > 65536) {       // over-limit = panic (alloca overflow is UB in C anyway)
+        panic("alloca past the function's 65536 byte arena")
+    }
+    var _t0 = reinterpret<void?>(addr(_c_astack[_c_aoff]))
     _c_aoff += (n + 15) & ~15
+    var buf : uint8? = reinterpret<uint8?>(_t0)   // C's conversion of alloca's void *
     ...                              // loop allocas keep bumping — accumulate until function exit ✓ C rule
 }
 ```
