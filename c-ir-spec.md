@@ -74,7 +74,7 @@ Every entry: `{ "k": <kind>, ...fields }`. Kinds and their fields:
 | `ptr` | `to` (type ref) | |
 | `array` | `elem`, `count` (int; -1 = incomplete/flexible) | |
 | `func` | `ret`, `params` [type refs], `variadic` (bool) | |
-| `struct` / `union` | `name` (or "" anon), `size`, `align`, `packed` (bool), `fields` | field: `{ "name", "t", "off" (byte offset), "bit_off", "bit_w" }` — `bit_off`/`bit_w` present only for bitfields (bit_off is from byte 0 of the record); unnamed bitfield padding appears as `"name": ""`. A field named `""` **without** `bit_w` is an anonymous member (a struct or union member with no declarator): its `t` is the anonymous record, its `off` clang's; clang's `MemberExpr` chain reaches the inner members through it, so a `member` node naming it is that field of the node's record type (F30). A field whose array dimension is spelled by one enum constant carries `dims` (§4, F21) |
+| `struct` / `union` | `name` (or "" anon), `builtin` (F39, optional), `size`, `align`, `packed` (bool), `fields` | field: `{ "name", "t", "off" (byte offset), "bit_off", "bit_w" }` — `bit_off`/`bit_w` present only for bitfields (bit_off is from byte 0 of the record); unnamed bitfield padding appears as `"name": ""`. A field named `""` **without** `bit_w` is an anonymous member (a struct or union member with no declarator): its `t` is the anonymous record, its `off` clang's; clang's `MemberExpr` chain reaches the inner members through it, so a `member` node naming it is that field of the node's record type (F30). A field whose array dimension is spelled by one enum constant carries `dims` (§4, F21) |
 | `enum` | `name`, `spell`, `items`: `[{ "name", "v" (int64) }]` | values ALWAYS evaluated; underlying is int32 (the `msvc` dialect). Under the `linux` dialect clang gives an enum without a negative enumerator the underlying type `unsigned int`: such an enum carries `"signed": false` after `items` (absent for a signed one, so the `msvc` bytes are unchanged), and an enumerator may hold a value past INT_MAX (F22) |
 | `typedef` | `name`, `to` | kept for readable backend output; semantically transparent |
 
@@ -84,8 +84,9 @@ their fields are libc's or the ABI's, which the lowering replaces by its own pro
 msvc's `va_list` desugars to a plain pointer the IR could not tell from a `char *`. A dumper
 writes each as one opaque `struct` named by the C type: `jmp_buf` with one `int` field `val`
 (size 4, align 4); `va_list` with one field `words`, `unsigned long long[3]` (24, 8) under
-`linux` and `unsigned long long[1]` (8, 8) under `msvc`, `packed: false`, its `spell` `va_list`
-(a C record tagged `va_list` spells `struct va_list`, which tells the two apart). A `va_list`
+`linux` and `unsigned long long[1]` (8, 8) under `msvc`, `packed: false`. Each carries
+`"builtin"` after `name`, set to its name (`"va_list"`, `"jmp_buf"`); no record the program
+defines carries it, whatever its tag, which tells the two apart (0.3). A `va_list`
 parameter is that record under `msvc` and a pointer to it under `linux` (the decayed array), as
 clang types it.
 
@@ -227,8 +228,8 @@ split) — dumpers never link.
 
 - UTF-8, LF, no trailing whitespace, file ends with LF.
 - Keys emitted in exactly the order this spec lists them per node kind; no extra keys beyond
-  the additive members this spec names (`dims`, `"signed"`, `"vol"`, `"char"`, `"paren"`,
-  `i_first`, `case` `hi`, `macros`, `fn_macro`, `macro_args`), each absent when empty.
+  the additive members this spec names (`dims`, `"signed"`, `"builtin"`, `"vol"`, `"char"`,
+  `"paren"`, `i_first`, `case` `hi`, `macros`, `fn_macro`, `macro_args`), each absent when empty.
 - No insignificant whitespace except one space after `:` and `,`; arrays of scalars on
   one line; objects newline-separated with 1-space indent per depth.
 - Integers decimal; all floats as hex-float strings; booleans `true`/`false`.
@@ -249,6 +250,8 @@ observes. Every other asm statement still fails with its location.
 anything else = major. The castKind list is part of the version. The F-tagged members (head of
 this spec) came without a bump, and so did the untagged `char`, `paren`, `case` `hi` and `loc`
 `col`.
+
+0.3 adds the record member `builtin` (section 3, F39).
 
 0.4 adds `index.i_first` (section 6); a reader of 0.4 reads a 0.3 file with every `i_first` false
 and keeps its version (a byte-diff run pins the exact minor, so the file is written back as 0.3), and
