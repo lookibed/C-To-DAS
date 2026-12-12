@@ -242,7 +242,10 @@ functions, `_Generic` (resolved by clang before dump anyway). A dumper hitting o
 with location (rule 3); the ledger records it. One exception (F74): an asm statement with an empty template, no operand
 and no `goto` (clobbers allowed), a compiler barrier such as `asm("")` or
 `asm volatile("" ::: "memory")`, dumps as the `null` statement: it orders nothing a das run
-observes. Every other asm statement still fails with its location.
+observes. Every other asm statement still fails with its location. A GNU statement expression
+that an expression statement evaluates for its effect alone, through parentheses, `__extension__`
+or a cast to `void` (`({ x += 2; });`), dumps as its `compound` statement; one whose value is used
+still fails with its location.
 
 ## 10. Versioning
 
