@@ -212,8 +212,9 @@ finalizers ever matters.
   `__tm_gmtoff` (int64) and `__tm_zone` (`const char *`), 56 bytes — matches the CRT's, so
   `localtime`'s static `tm*` reads directly. Doom gets time through PureDOOM's `gettime`
   callback (das harness clock), not time.h.
-- **rand/srand**: bind CRT `rand`/`srand` — the MSVC LCG, so differential outputs match
-  native bit-for-bit. Doom uses its own `M_Random` (converted C).
+- **rand/srand**: bind the host libc's `rand`/`srand` under both dialects (glibc's; the wasm64
+  archive links glibc's generator, `glibc_rand.cpp`), so differential outputs match native
+  bit-for-bit. Doom uses its own `M_Random` (converted C).
 - **getenv**: bind (PureDOOM routes it through its callback anyway).
 - **assert**: C `assert` → c_runtime print of `file:line: expr` + `c_abort()` (exit 3);
   `NDEBUG` is a sidecar define — both sides of the differential build with the same
