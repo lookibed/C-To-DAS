@@ -216,7 +216,9 @@ finalizers ever matters.
   archive links glibc's generator, `glibc_rand.cpp`), so differential outputs match native
   bit-for-bit. Doom uses its own `M_Random` (converted C).
 - **getenv**: bind (PureDOOM routes it through its callback anyway).
-- **assert**: C `assert` → c_runtime print of `file:line: expr` + `c_abort()` (exit 3);
+- **assert**: C `assert` → glibc's `__assert_fail`, which c_runtime's `c_assert_fail` serves:
+  glibc's message on stderr, ``<program>: <file>:<line>: <function>: Assertion `<expr>' failed.``,
+  then `c_abort()` (exit 3);
   `NDEBUG` is a sidecar define — both sides of the differential build with the same
   setting.
 - signal.h, locale beyond "C": out of scope (dialect, already ledgered).
