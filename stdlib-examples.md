@@ -80,25 +80,25 @@ name and the count an `int` of elements. C's `memset` binds the CRT through dasC
 (`crt::memset`, as plan §7 lists it), with `memmove`/`memcmp` and C's own `memcpy`, alongside
 the malloc family; `memset8` is the das-side spelling where c_runtime fills bytes itself. All
 operate on raw pointers — nothing to adapt. The builtin `memcpy` keeps one use: a marshal
-accessor's one-field copy, `memcpy(dst, src, 1)` with an `int` size, which the JIT folds to a
-single load where `crt::memcpy` is an opaque call (F81).
+accessor's one-field copy, `memcpy(dst, src, <the field's byte size>)` with a constant `int`
+size, which the JIT folds to a single load where `crt::memcpy` is an opaque call (F81).
 
 ## stdio / FILE* — bound, close to verbatim (Boris 2026-08-21)
 
-das `fio` already wraps the C `FILE*` API nearly 1:1 (`fopen`/`fread`/`fwrite`/`fseek`/
-`ftell`/`fclose`/…); `FILE*` stays an opaque pointer on both sides. Where an entry is
-missing (`ungetc`, `ferror`, `tmpfile`, `setvbuf`, …) it binds through dasCRuntime — same
-CRT, same semantics. printf/scanf families are the variadic exception (lowering-examples.md);
-`fputs`/`fgets`/`puts` bind directly. (P: exact fio-vs-bind split lands with the
-dasCRuntime bind list; Doom mostly bypasses stdio via PureDOOM's file callbacks anyway.)
+The C `FILE*` API binds through dasCRuntime's `crt` module under its C names, not das `fio`
+(`fopen`/`fread`/`fwrite`/`fseek`/`ftell`/`fclose`/`ungetc`/`ferror`/`tmpfile`/`setvbuf`/…) —
+same CRT, same semantics; `FILE*` stays an opaque pointer on both sides. printf/scanf families
+are the variadic exception (lowering-examples.md); `fputs`/`fgets`/`puts` bind directly. (Doom
+mostly bypasses stdio via PureDOOM's file callbacks anyway.)
 
 ## string.h & the string bridge ✓ (Boris 2026-08-21, probed)
 
 das strings are immutable; C strings are mutable `uint8?` memory. Three rules:
 
-1. **Mutating functions bind CRT** via dasCRuntime (`strcpy`/`strcat`/`strncpy`/
-   `sprintf`-into-buffer/…) — they operate on raw `uint8?` memory, das strings never
-   involved. Read-only ones (`strlen`/`strcmp`/`strchr`/`strstr`) bind too (uniform);
+1. **Mutating functions bind CRT** via dasCRuntime (`strcpy`/`strcat`/`strncpy`/…) — they
+   operate on raw `uint8?` memory, das strings never involved. `sprintf`/`snprintf` into a
+   buffer are c_runtime's own `[variadic]` printf family, each directive rendered by the CRT's
+   `snprintf`. Read-only ones (`strlen`/`strcmp`/`strchr`/`strstr`) bind too (uniform);
    `strtod`/`strtol` bind (C locale is the dialect).
 2. **`reinterpret<string>(p)` is the legal bridge C→das** (probed ✓: `print`, `length`,
    content-`==` against das literals all work on a NUL-terminated `uint8?`). It is an
@@ -107,6 +107,8 @@ das strings are immutable; C strings are mutable `uint8?` memory. Three rules:
 3. **das literals are legal C read-only strings** (probed ✓: `reinterpret<uint8?>("hello")`
    is byte-walkable, NUL-terminated, pointer-stable — das literals are interned/static).
    Writing through it is UB — exactly C's write-to-string-literal UB. Symmetric by design.
+   The empty literal is the exception: das's `""` is a null pointer (F10), so C's `""` is the
+   module's one-byte array, `addr(c2das_empty[0])`.
 
 Consequence for lowering (updates lowering-examples.md Strings):
 ```c
@@ -114,7 +116,7 @@ const char *msg = "hello";       /* immutable literal pointer */
 char buf[8] = "abc";             /* mutable array copy */
 ```
 ```das
-var msg : uint8? = unsafe(reinterpret<uint8?>("hello"))   // literal STAYS a literal — readable ✓
+var msg : uint8? = cstr("hello")                           // literal STAYS a literal (`cstr`: its reinterpret<uint8?>) ✓
 var buf : uint8[8] = cstr_array("abc", 8)                  // _str_N byte arrays only for mutable char[] inits
 ```
 
@@ -193,10 +195,12 @@ finalizers ever matters.
 
 ## errno / time.h / rand — bind-first sweep (2026-08-21)
 
-- **errno**: dasCRuntime exposes `c_errno() : int` / `c_set_errno(v)` over the real CRT
-  errno — coherent by construction, since every bound CRT function sets the same one.
-  Converter rewrites `errno` expressions into these calls; `EINVAL`-style constants ride
-  the macro-constant recovery pass. Platform fact (F7):
+- **errno**: dasCRuntime exposes `c_errno() : int` / `c_set_errno(v)` and
+  `c_errno_location() : int?` over the real CRT errno — coherent by construction, since every
+  bound CRT function sets the same one. The converter's `errno.h` spells `errno` as glibc does,
+  `(*__errno_location())`, and that call binds to `crt::c_errno_location`, so reads and writes of
+  `errno` go through the pointer; `EINVAL`-style constants ride the macro-constant recovery
+  pass. Platform fact (F7):
   `strtol` overflow reads back `ERANGE` and base 1 `EINVAL`, but on glibc the libm calls through
   the module (`log1p(-2)`, `fmod(1, 0)`, `tgamma(-1)`, `remainder(1, 0)`) return NaN and leave
   errno at 0, so `EDOM` never arrives from libm there; MSVC's CRT differs. The differential
@@ -204,13 +208,17 @@ finalizers ever matters.
 - **time.h**: bind `time`/`clock`/`mktime`/`localtime`/`strftime` as demanded by suites.
   Library types are the host libc's (glibc on linux x86_64) under both dialects: `time_t` =
   int64, `clock_t` = int64, `CLOCKS_PER_SEC` = 1000000; the msvc dialect sets the widths of the
-  program's own types only (owner 2026-12-12). `struct tm` = nine ints — natural layout, matches the CRT's, so `localtime`'s
-  static `tm*` reads directly. Doom gets time through PureDOOM's `gettime` callback (das
-  harness clock), not time.h.
-- **rand/srand**: bind CRT `rand`/`srand` — the MSVC LCG, so differential outputs match
-  native bit-for-bit. Doom uses its own `M_Random` (converted C).
+  program's own types only (owner 2026-12-12). `struct tm` = glibc's: nine ints, then
+  `__tm_gmtoff` (int64) and `__tm_zone` (`const char *`), 56 bytes — matches the CRT's, so
+  `localtime`'s static `tm*` reads directly. Doom gets time through PureDOOM's `gettime`
+  callback (das harness clock), not time.h.
+- **rand/srand**: bind the host libc's `rand`/`srand` under both dialects (glibc's; the wasm64
+  archive links glibc's generator, `glibc_rand.cpp`), so differential outputs match native
+  bit-for-bit. Doom uses its own `M_Random` (converted C).
 - **getenv**: bind (PureDOOM routes it through its callback anyway).
-- **assert**: C `assert` → c_runtime print of `file:line: expr` + `c_abort()` (exit 3);
+- **assert**: C `assert` → glibc's `__assert_fail`, which c_runtime's `c_assert_fail` serves:
+  glibc's message on stderr, ``<program>: <file>:<line>: <function>: Assertion `<expr>' failed.``,
+  then `c_abort()` (exit 3);
   `NDEBUG` is a sidecar define — both sides of the differential build with the same
   setting.
 - signal.h, locale beyond "C": out of scope (dialect, already ledgered).
@@ -236,9 +244,12 @@ def f(n : int) {
     var _c_astack : uint8[65536]     // per-function arena; limit sidecar-overridable per function
     var _c_aoff = 0
     // c_alloca site expansion (bump + guard, 16-aligned):
-    assert(_c_aoff + n <= 65536)     // over-limit = panic (alloca overflow is UB in C anyway)
-    var buf = addr(_c_astack[_c_aoff])
+    if (_c_aoff + n > 65536) {       // over-limit = panic (alloca overflow is UB in C anyway)
+        panic("alloca past the function's 65536 byte arena")
+    }
+    var _t0 = reinterpret<void?>(addr(_c_astack[_c_aoff]))
     _c_aoff += (n + 15) & ~15
+    var buf : uint8? = reinterpret<uint8?>(_t0)   // C's conversion of alloca's void *
     ...                              // loop allocas keep bumping — accumulate until function exit ✓ C rule
 }
 ```
