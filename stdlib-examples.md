@@ -208,9 +208,10 @@ finalizers ever matters.
 - **time.h**: bind `time`/`clock`/`mktime`/`localtime`/`strftime` as demanded by suites.
   Library types are the host libc's (glibc on linux x86_64) under both dialects: `time_t` =
   int64, `clock_t` = int64, `CLOCKS_PER_SEC` = 1000000; the msvc dialect sets the widths of the
-  program's own types only (owner 2026-12-12). `struct tm` = nine ints — natural layout, matches the CRT's, so `localtime`'s
-  static `tm*` reads directly. Doom gets time through PureDOOM's `gettime` callback (das
-  harness clock), not time.h.
+  program's own types only (owner 2026-12-12). `struct tm` = glibc's: nine ints, then
+  `__tm_gmtoff` (int64) and `__tm_zone` (`const char *`), 56 bytes — matches the CRT's, so
+  `localtime`'s static `tm*` reads directly. Doom gets time through PureDOOM's `gettime`
+  callback (das harness clock), not time.h.
 - **rand/srand**: bind CRT `rand`/`srand` — the MSVC LCG, so differential outputs match
   native bit-for-bit. Doom uses its own `M_Random` (converted C).
 - **getenv**: bind (PureDOOM routes it through its callback anyway).
