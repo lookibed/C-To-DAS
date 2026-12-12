@@ -185,9 +185,10 @@ within the pinned list.
 
 ### 6.2 Macro provenance (optional, recovery hook)
 
-Any literal MAY carry `"macro": "MF_SHOOTABLE"` when the dumper can attribute the token
-to an object-like macro expansion at that location. Optional per dumper; byte-diff runs
-compare with `macro` fields stripped (the one sanctioned normalization).
+Any expression node MAY carry `"macro": "MF_SHOOTABLE"` when the dumper can attribute the
+node whole to an object-like macro expansion at that location (a literal, or `(a + b)` of
+`#define SUM (a + b)`). Optional per dumper; byte-diff runs compare with `macro` fields, the
+section 6.3 members and the top-level `producer` cleared (the one sanctioned normalization).
 
 ### 6.3 Function-like macro expansions (optional, v0.2)
 
