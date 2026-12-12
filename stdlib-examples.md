@@ -80,8 +80,8 @@ name and the count an `int` of elements. C's `memset` binds the CRT through dasC
 (`crt::memset`, as plan §7 lists it), with `memmove`/`memcmp` and C's own `memcpy`, alongside
 the malloc family; `memset8` is the das-side spelling where c_runtime fills bytes itself. All
 operate on raw pointers — nothing to adapt. The builtin `memcpy` keeps one use: a marshal
-accessor's one-field copy, `memcpy(dst, src, 1)` with an `int` size, which the JIT folds to a
-single load where `crt::memcpy` is an opaque call (F81).
+accessor's one-field copy, `memcpy(dst, src, <the field's byte size>)` with a constant `int`
+size, which the JIT folds to a single load where `crt::memcpy` is an opaque call (F81).
 
 ## stdio / FILE* — bound, close to verbatim (Boris 2026-08-21)
 
