@@ -95,9 +95,10 @@ mostly bypasses stdio via PureDOOM's file callbacks anyway.)
 
 das strings are immutable; C strings are mutable `uint8?` memory. Three rules:
 
-1. **Mutating functions bind CRT** via dasCRuntime (`strcpy`/`strcat`/`strncpy`/
-   `sprintf`-into-buffer/…) — they operate on raw `uint8?` memory, das strings never
-   involved. Read-only ones (`strlen`/`strcmp`/`strchr`/`strstr`) bind too (uniform);
+1. **Mutating functions bind CRT** via dasCRuntime (`strcpy`/`strcat`/`strncpy`/…) — they
+   operate on raw `uint8?` memory, das strings never involved. `sprintf`/`snprintf` into a
+   buffer are c_runtime's own `[variadic]` printf family, each directive rendered by the CRT's
+   `snprintf`. Read-only ones (`strlen`/`strcmp`/`strchr`/`strstr`) bind too (uniform);
    `strtod`/`strtol` bind (C locale is the dialect).
 2. **`reinterpret<string>(p)` is the legal bridge C→das** (probed ✓: `print`, `length`,
    content-`==` against das literals all work on a NUL-terminated `uint8?`). It is an
