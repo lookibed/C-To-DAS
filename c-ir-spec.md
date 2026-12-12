@@ -137,7 +137,7 @@ character literal) ·
 | `int_lit` | `v` (decimal string, int64 range) | type carries width/signedness |
 | `float_lit` | `v` (**hex-float string**, e.g. `"0x1.4p+1"`) | bit-exact, diff-stable |
 | `str_lit` | `bytes` [uint8 array, NUL included] | never a JSON string — escape-proof |
-| `ref` | `name` | variable/function reference, linkage-resolved name. Binding is by the declaration clang resolved (`referencedDecl.id`, a redeclaration's `previousDecl`), never by spelling: a local that hides a file-scope `static`, or a later block's local named like an earlier block's static local, binds to the local; a block-scope `extern` declares nothing and binds through its file-scope declaration (F47) |
+| `ref` | `name` | variable/function reference, linkage-resolved name. Binding is by the declaration clang resolved (`referencedDecl.id`, a redeclaration's `previousDecl`), never by spelling: a local that hides a file-scope `static`, or a later block's local named like an earlier block's static local, binds to the local; a block-scope `extern` declares nothing in the block (a `null` statement holds its place) and binds through its file-scope declaration, which the dumper writes as a file-scope `global` when none precedes it (F47) |
 | `enum_ref` | `enum_t`, `item` | kept symbolic for readable output (value is in the type table) |
 | `un` | `op`, `a` | ops: `neg plus not bnot preinc predec postinc postdec addr deref` |
 | `bin` | `op`, `a`, `b` | ops: `add sub mul div rem shl shr lt gt le ge eq ne band bor bxor land lor` |
