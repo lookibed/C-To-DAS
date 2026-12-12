@@ -154,7 +154,9 @@ statements INSIDE the body, preserving Duff-class nesting) · `case` (`v` int64,
 `"vol": true` (F65): an lvalue node (`ref`, `member`, `index`, `un` `deref`) of
 volatile-qualified type carries it after the members of its kind and before `macro`, absent
 otherwise. The type table strips qualifiers, and a backend that drops `volatile` changes what
-the program does on the optimizing tiers (c-feature-matrix.md, `volatile`).
+the program does on the optimizing tiers. The das backend keeps it on a number, `_Bool`, pointer,
+plain-record field or element access (`c_volatile_load` / `c_volatile_store`); a bitfield, a
+`[c_union]` or marshal-only record's member, an enum and a whole record keep the plain access.
 
 ### 6.1 Pinned castKind enum (v0.1)
 
