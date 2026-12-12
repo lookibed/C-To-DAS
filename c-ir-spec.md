@@ -108,7 +108,8 @@ interns `T[6]` once however the source wrote it, so without `dims` no backend ca
 `mobjinfo : mobjinfo_t[int(mobjtype_t.NUMMOBJTYPES)]` (lowering-examples.md, Enums). A
 dimension that is an expression over constants (`N + 1`) keeps the bare count.
 
-`loc` (F16) is the resolved location. clang's `-ast-dump=json` omits `file` and `line` from a
+`loc` (F16) is the resolved location, `{ "file", "line", "col" }`. clang's `-ast-dump=json`
+omits `file` and `line` from a
 location that repeats the previous node's, in tree order; a dumper reading that dump carries
 the last seen file and line forward, and every dumper writes the resolved values.
 
@@ -120,7 +121,9 @@ the last seen file and line forward, and every dumper writes the resolved values
 dumpers split multi-declarators) · `expr` (`e`) · `if` (`cond`,`then`,`else`|null) ·
 `while` (`cond`,`body`) · `do` (`body`,`cond`) · `for` (`init` stmt|null, `cond`
 expr|null, `inc` expr|null, `body`) · `switch` (`cond`, `body` — cases appear as marker
-statements INSIDE the body, preserving Duff-class nesting) · `case` (`v` int64, folded) ·
+statements INSIDE the body, preserving Duff-class nesting) · `case` (`v` int64, folded; a GNU
+range `case v ... hi` adds `hi`, int64; `"char": true` follows when C spelled the label as a
+character literal) ·
 `default` · `break` · `continue` · `return` (`e`|null) · `goto` (`label`) · `label`
 (`name`) · `null`.
 
@@ -153,7 +156,10 @@ statements INSIDE the body, preserving Duff-class nesting) · `case` (`v` int64,
 
 `"vol": true` (F65): an lvalue node (`ref`, `member`, `index`, `un` `deref`) of
 volatile-qualified type carries it after the members of its kind and before `macro`, absent
-otherwise. The type table strips qualifiers, and a backend that drops `volatile` changes what
+otherwise. `"char": true` on an `int_lit` C spelled as a character literal and `"paren": true` on
+an expression the source wrote in parentheses of its own (in a macro body, only a shift or a
+bitwise operation) follow `vol`, in that order, before `macro`; each is absent otherwise.
+The type table strips qualifiers, and a backend that drops `volatile` changes what
 the program does on the optimizing tiers. The das backend keeps it on a number, `_Bool`, pointer,
 plain-record field or element access (`c_volatile_load` / `c_volatile_store`); a bitfield, a
 `[c_union]` or marshal-only record's member, an enum and a whole record keep the plain access.
@@ -221,8 +227,8 @@ split) — dumpers never link.
 
 - UTF-8, LF, no trailing whitespace, file ends with LF.
 - Keys emitted in exactly the order this spec lists them per node kind; no extra keys beyond
-  the additive members this spec names (`dims`, `"signed"`, `"vol"`, `i_first`, `macros`, `fn_macro`,
-  `macro_args`), each absent when empty.
+  the additive members this spec names (`dims`, `"signed"`, `"vol"`, `"char"`, `"paren"`,
+  `i_first`, `case` `hi`, `macros`, `fn_macro`, `macro_args`), each absent when empty.
 - No insignificant whitespace except one space after `:` and `,`; arrays of scalars on
   one line; objects newline-separated with 1-space indent per depth.
 - Integers decimal; all floats as hex-float strings; booleans `true`/`false`.
