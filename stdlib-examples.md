@@ -195,10 +195,12 @@ finalizers ever matters.
 
 ## errno / time.h / rand — bind-first sweep (2026-08-21)
 
-- **errno**: dasCRuntime exposes `c_errno() : int` / `c_set_errno(v)` over the real CRT
-  errno — coherent by construction, since every bound CRT function sets the same one.
-  Converter rewrites `errno` expressions into these calls; `EINVAL`-style constants ride
-  the macro-constant recovery pass. Platform fact (F7):
+- **errno**: dasCRuntime exposes `c_errno() : int` / `c_set_errno(v)` and
+  `c_errno_location() : int?` over the real CRT errno — coherent by construction, since every
+  bound CRT function sets the same one. The converter's `errno.h` spells `errno` as glibc does,
+  `(*__errno_location())`, and that call binds to `crt::c_errno_location`, so reads and writes of
+  `errno` go through the pointer; `EINVAL`-style constants ride the macro-constant recovery
+  pass. Platform fact (F7):
   `strtol` overflow reads back `ERANGE` and base 1 `EINVAL`, but on glibc the libm calls through
   the module (`log1p(-2)`, `fmod(1, 0)`, `tgamma(-1)`, `remainder(1, 0)`) return NaN and leave
   errno at 0, so `EDOM` never arrives from libm there; MSVC's CRT differs. The differential
