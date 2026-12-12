@@ -85,12 +85,11 @@ size, which the JIT folds to a single load where `crt::memcpy` is an opaque call
 
 ## stdio / FILE* — bound, close to verbatim (Boris 2026-08-21)
 
-das `fio` already wraps the C `FILE*` API nearly 1:1 (`fopen`/`fread`/`fwrite`/`fseek`/
-`ftell`/`fclose`/…); `FILE*` stays an opaque pointer on both sides. Where an entry is
-missing (`ungetc`, `ferror`, `tmpfile`, `setvbuf`, …) it binds through dasCRuntime — same
-CRT, same semantics. printf/scanf families are the variadic exception (lowering-examples.md);
-`fputs`/`fgets`/`puts` bind directly. (P: exact fio-vs-bind split lands with the
-dasCRuntime bind list; Doom mostly bypasses stdio via PureDOOM's file callbacks anyway.)
+The C `FILE*` API binds through dasCRuntime's `crt` module under its C names, not das `fio`
+(`fopen`/`fread`/`fwrite`/`fseek`/`ftell`/`fclose`/`ungetc`/`ferror`/`tmpfile`/`setvbuf`/…) —
+same CRT, same semantics; `FILE*` stays an opaque pointer on both sides. printf/scanf families
+are the variadic exception (lowering-examples.md); `fputs`/`fgets`/`puts` bind directly. (Doom
+mostly bypasses stdio via PureDOOM's file callbacks anyway.)
 
 ## string.h & the string bridge ✓ (Boris 2026-08-21, probed)
 
