@@ -76,7 +76,7 @@ Every entry: `{ "k": <kind>, ...fields }`. Kinds and their fields:
 | `func` | `ret`, `params` [type refs], `variadic` (bool) | |
 | `struct` / `union` | `name` (or "" anon), `builtin` (F39, optional), `size`, `align`, `packed` (bool), `fields` | field: `{ "name", "t", "off" (byte offset), "bit_off", "bit_w" }` — `bit_off`/`bit_w` present only for bitfields (bit_off is from byte 0 of the record); unnamed bitfield padding appears as `"name": ""`. A field named `""` **without** `bit_w` is an anonymous member (a struct or union member with no declarator): its `t` is the anonymous record, its `off` clang's; clang's `MemberExpr` chain reaches the inner members through it, so a `member` node naming it is that field of the node's record type (F30). A field whose array dimension is spelled by one enum constant carries `dims` (§4, F21) |
 | `enum` | `name`, `spell`, `items`: `[{ "name", "v" (int64) }]` | values ALWAYS evaluated; underlying is int32 (the `msvc` dialect). Under the `linux` dialect clang gives an enum without a negative enumerator the underlying type `unsigned int`: such an enum carries `"signed": false` after `items` (absent for a signed one, so the `msvc` bytes are unchanged), and an enumerator may hold a value past INT_MAX (F22) |
-| `typedef` | `name`, `to` | kept for readable backend output; semantically transparent |
+| `typedef` | `name`, `to` | the `typedefdecl`'s entry (an ordering anchor); no other type reference points at it, every use carries the resolved type; semantically transparent |
 
 Library types the IR carries opaque (F39): glibc's `jmp_buf` (`struct __jmp_buf_tag[1]`) and a
 `va_list` (linux `struct __va_list_tag[1]`, msvc a `char *`) are not records the program defines;
