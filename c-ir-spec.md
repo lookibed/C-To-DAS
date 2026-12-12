@@ -246,7 +246,9 @@ observes. Every other asm statement still fails with its location.
 ## 10. Versioning
 
 `"cir"` is semver-lite: additive fields = minor bump (byte-diff runs pin exact minor);
-anything else = major. The castKind list is part of the version.
+anything else = major. The castKind list is part of the version. The F-tagged members (head of
+this spec) came without a bump, and so did the untagged `char`, `paren`, `case` `hi` and `loc`
+`col`.
 
 0.4 adds `index.i_first` (section 6); a reader of 0.4 reads a 0.3 file with every `i_first` false
 and keeps its version (a byte-diff run pins the exact minor, so the file is written back as 0.3), and
