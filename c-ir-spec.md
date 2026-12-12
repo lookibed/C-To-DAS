@@ -2,9 +2,10 @@
 
 The contract between frontends ("dumpers") and the das backend (plan §4.0). A dumper
 converts one C translation unit into one C-IR file; the backend consumes C-IR only and
-never sees clang, CBOR, or C source. Two dumpers exist by design (das: ast-dump=json +
-dasClangBind layout; Rust: the C2Rust-fork serializer); their outputs for the same TU must
-be **byte-identical** — that is the differential-frontend test.
+never sees clang, CBOR, or C source. Three dumpers exist by design (Dumper A, das:
+ast-dump=json + dasClangBind layout; Dumper B, Rust: the C2Rust-fork serializer; Dumper C, das:
+the converter's own C frontend); their outputs for the same TU must be **byte-identical** — that
+is the differential-frontend test.
 
 Guiding rules:
 1. **C-shaped, semantics-faithful, not pre-lowered.** C-IR carries C's own constructs
