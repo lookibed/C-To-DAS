@@ -107,6 +107,8 @@ das strings are immutable; C strings are mutable `uint8?` memory. Three rules:
 3. **das literals are legal C read-only strings** (probed ✓: `reinterpret<uint8?>("hello")`
    is byte-walkable, NUL-terminated, pointer-stable — das literals are interned/static).
    Writing through it is UB — exactly C's write-to-string-literal UB. Symmetric by design.
+   The empty literal is the exception: das's `""` is a null pointer (F10), so C's `""` is the
+   module's one-byte array, `addr(c2das_empty[0])`.
 
 Consequence for lowering (updates lowering-examples.md Strings):
 ```c
@@ -114,7 +116,7 @@ const char *msg = "hello";       /* immutable literal pointer */
 char buf[8] = "abc";             /* mutable array copy */
 ```
 ```das
-var msg : uint8? = unsafe(reinterpret<uint8?>("hello"))   // literal STAYS a literal — readable ✓
+var msg : uint8? = cstr("hello")                           // literal STAYS a literal (`cstr`: its reinterpret<uint8?>) ✓
 var buf : uint8[8] = cstr_array("abc", 8)                  // _str_N byte arrays only for mutable char[] inits
 ```
 
